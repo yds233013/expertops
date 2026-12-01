@@ -51,7 +51,7 @@ const AREAS = [
       'A practice engagement. You would document how a fictional process actually runs, ' +
       'as opposed to how it is described, and point at the steps that cause delay.',
     responsibilities:
-      'Interview synthetic stakeholders.\nMap the process as it runs.\nName the two or ' +
+      'Interview stakeholders.\nMap the process as it runs.\nName the two or ' +
       'three steps where time is actually lost.',
     hours: [10, 20] as const,
     question: 'Tell us about a process you mapped. What did you find that surprised people?',

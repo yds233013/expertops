@@ -578,7 +578,7 @@ export async function reconcileAccess(
           expertId: grant.expertId,
           projectId: grant.projectId,
           action: 'access.revoked',
-          summary: `Removed ${grant.expert.fullName} from ${what}${provider.mode === 'simulated' ? ' (simulated)' : ''}: ${grant.revokeReason ?? 'no longer staffed'}`,
+          summary: `Removed ${grant.expert.fullName} from ${what}${provider.mode === 'simulated' ? ' (sandbox)' : ''}: ${grant.revokeReason ?? 'no longer staffed'}`,
           metadata: { grantId: id, subject: grant.subject, provider: provider.mode },
         });
         result.revoked += 1;
@@ -627,7 +627,7 @@ export async function reconcileAccess(
         expertId: grant.expertId,
         projectId: grant.projectId,
         action: 'access.granted',
-        summary: `${outcome.invitationPending ? 'Invited' : 'Gave'} ${grant.expert.fullName} ${outcome.invitationPending ? 'to' : 'access to'} ${what}${provider.mode === 'simulated' ? ' (simulated)' : ''}`,
+        summary: `${outcome.invitationPending ? 'Invited' : 'Gave'} ${grant.expert.fullName} ${outcome.invitationPending ? 'to' : 'access to'} ${what}${provider.mode === 'simulated' ? ' (sandbox)' : ''}`,
         metadata: { grantId: id, subject, provider: provider.mode },
       });
       result.granted += 1;

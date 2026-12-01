@@ -87,13 +87,13 @@ function unitInterval(input: string): number {
  */
 export class SimulatedSolver implements TaskSolver {
   readonly provider = 'simulated' as const;
-  readonly model = 'simulated-solver-v1';
+  readonly model = 'sandbox-solver-v1';
 
   async attempt(spec: TaskSpec, context: { seed: string; index: number }): Promise<SolverAttempt> {
     const solveRate = unitInterval(`rate:${spec.prompt}`);
     const roll = unitInterval(`attempt:${context.seed}:${context.index}`);
     const answer = roll < solveRate ? spec.referenceAnswer : 'I am not certain.';
-    const reply = `Simulated attempt ${context.index + 1}.\nFINAL: ${answer}`;
+    const reply = `Attempt ${context.index + 1}.\nFINAL: ${answer}`;
     return {
       ...grade(spec, reply),
       reply,

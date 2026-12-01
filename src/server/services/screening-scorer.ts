@@ -134,7 +134,7 @@ function unit(input: string): number {
  */
 export class SimulatedScorer implements ScreeningScorer {
   readonly provider = 'simulated' as const;
-  readonly model = 'simulated-scorer-v1';
+  readonly model = 'sandbox-scorer-v1';
 
   async score(input: ScoringInput): Promise<ScoringResult> {
     const suggestions = input.criteria.map((c) => {

@@ -58,7 +58,7 @@ export const ONBOARDING_CHECKLIST: readonly ChecklistItemTemplate[] = [
     key: 'billing_reference',
     label: 'Billing reference',
     helpText:
-      'Internal billing reference supplied by your ExpertOps contact. Simulated in this build - no payment details are collected or stored.',
+      'Internal billing reference supplied by your ExpertOps contact. No payment details are collected or stored here.',
     kind: 'REFERENCE',
     required: true,
   },
