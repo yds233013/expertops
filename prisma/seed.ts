@@ -777,7 +777,7 @@ async function seedTaskQuality(
       title: 'Expert-written evaluation tasks, wave 1',
       clientName: CLIENTS[0]!,
       description:
-        'Synthetic evaluation-authoring engagement: experts write tasks with a reference answer and a checker, and each submission is checked against a model before review.',
+        'Evaluation-authoring engagement: experts write tasks with a reference answer and a checker, and each submission is checked against a model before review.',
       status: 'ACTIVE',
       seatsRequested: authors.length + 1,
       seatsFilled: authors.length,

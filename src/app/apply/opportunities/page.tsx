@@ -37,9 +37,9 @@ export default async function OpportunitiesPage() {
       <Alert tone="warning">
         <strong>These are practice listings, not real jobs.</strong> They exist so this software can
         be demonstrated end to end. Nobody is hired from them, no work is offered and no money
-        changes hands. Email is simulated: messages are written to an in-app outbox and never sent,
-        so applying will not put anything in your inbox — an operator has to hand you the next link
-        directly.
+        changes hands. Email runs in sandbox: messages are written to an in-app outbox and never
+        sent, so applying will not put anything in your inbox — an operator has to hand you the next
+        link directly.
       </Alert>
 
       {opportunities.length === 0 ? (
