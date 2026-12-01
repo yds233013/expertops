@@ -7,10 +7,12 @@ screening people, staffing them onto client projects, reviewing their work and
 preparing payment, with a human sign-off at every consequential step.
 
 **Live demo: <https://web-production-09e7e.up.railway.app>** — opens on the
-public, read-only [`/demo`](https://web-production-09e7e.up.railway.app/demo)
-page (no login). The applicant side is at
+public, read-only [product tour](https://web-production-09e7e.up.railway.app/demo)
+(no login). The applicant side is at
 [`/apply/opportunities`](https://web-production-09e7e.up.railway.app/apply/opportunities).
-Demo runs on synthetic data; email is simulated and no money moves.
+The hosted workspace holds example data. Email, GitHub, Slack, Stripe and the
+model calls run in sandbox until their keys are set, so nothing is sent and no
+money moves.
 
 - **Ingest:** public opportunity listings and an application form, operator
   entry, and CSV import, with duplicate detection held for a human decision.
@@ -23,7 +25,7 @@ Demo runs on synthetic data; email is simulated and no money moves.
 - **Output:** payment batches with discrepancy explanations and two-person
   approval, exported to CSV; every transition attributed in an activity log.
 - **Automation:** a PostgreSQL-backed job queue and scheduler (reminders,
-  deadlines, attention sweeps, simulated outbox) running as a separate worker.
+  deadlines, attention sweeps, email outbox, access reconciliation) running as a separate worker.
 
 ![Operator dashboard](docs/screenshots/operator-dashboard-desktop.png)
 
@@ -48,8 +50,11 @@ work submission → human review → payment preparation → export → offboard
 
 Routine coordination is automated. Consequential decisions are not: ten named
 approval gates require a signed-in human, and every one is recorded against the
-operator who made it. There are no paid APIs and no language models; matching
-is deterministic rules.
+operator who made it. Matching is deterministic rules. The two optional model
+calls, the [task check](docs/task-quality.md) and [screening
+scores](docs/screening-checks.md), run in sandbox until you set
+`TASK_CHECK_PROVIDER=anthropic` or `SCREENING_CHECK_PROVIDER=anthropic`, so by
+default nothing is billed.
 
 ---
 
@@ -63,7 +68,7 @@ is deterministic rules.
 - [Support conversations](#support-conversations)
 - [Demo credentials](#demo-credentials)
 - [Testing](#testing)
-- [What is automated, what a human decides, what is simulated](#what-is-automated-what-a-human-decides-what-is-simulated)
+- [What is automated, what a human decides, what runs in sandbox](#what-is-automated-what-a-human-decides-what-runs-in-sandbox)
 - [Hosted deployment](#hosted-deployment)
 - [Documentation](#documentation)
 - [Known limitations](#known-limitations)
@@ -92,7 +97,7 @@ cp .env.example .env          # every default points at a local service
 npm run db:up                 # starts PostgreSQL on host port 5433
 npm run db:migrate            # applies prisma/migrations
 npm run db:generate           # generates the Prisma client
-npm run db:seed               # loads repeatable synthetic data
+npm run db:seed               # loads repeatable example data
 ```
 
 `npm run db:up` publishes PostgreSQL on **5433**, not 5432, so it does not
@@ -131,7 +136,7 @@ Then open <http://localhost:3000> and sign in with one of the
 [demo credentials](#demo-credentials).
 
 **The worker is not optional.** Invitations are queued by the UI and sent by the
-worker, so without it invitations stay in `DRAFT` and the simulated outbox never
+worker, so without it invitations stay in `DRAFT` and the outbox never
 drains. The Worker screen in the app shows queue depth and schedule state.
 
 ### Every command
@@ -147,7 +152,7 @@ drains. The Worker screen in the app shows queue depth and schedule state.
 | `npm run db:migrate` | Apply migrations (`prisma migrate deploy`) |
 | `npm run db:migrate:dev` | Create a new migration from a schema change |
 | `npm run db:generate` | Regenerate the Prisma client |
-| `npm run db:seed` | Load synthetic seed data (truncates first) |
+| `npm run db:seed` | Load example seed data (truncates first) |
 | `npm run db:studio` | Prisma Studio |
 | `npm test` | Full test suite |
 | `npm run test:unit` / `test:api` / `test:integration` | One layer |
@@ -259,10 +264,10 @@ window, and send. The invitation is created in `DRAFT` and a job is queued.
 Within a second or two the worker renders the email and marks the invitation
 `SENT`. Watch it happen on the **Worker** screen.
 
-### 5. Read the simulated email and open the expert portal
+### 5. Read the sandbox email and open the expert portal
 
 Go to **Outbox**. The invitation is there with its full body. Nothing was sent
-anywhere: the message footer says so, and the page is labelled *Simulated
+anywhere: the message footer says so, and the page is labelled *Sandbox
 email*.
 
 In development the message also shows a **portal link**. Open it. That is how an
@@ -285,7 +290,7 @@ allow an allocation larger than what is declared here.
 ### 8. Complete and submit the onboarding checklist
 
 Tick the attestations, write *None* for conflicts, and put any string in the
-billing reference (it is simulated; no payment details are collected). Click
+billing reference (it is a free-text field; no payment details are collected). Click
 **Submit for review**.
 
 The expert moves to `PENDING_VERIFICATION`. Note the wording: *waiting on a
@@ -303,7 +308,7 @@ Go to **Verification** (the badge shows how many are waiting). Review the
 checklist and the profile, then click **Verify expert**. Returning a submission
 instead requires a reason.
 
-The expert becomes `VERIFIED`. A verification email is queued to the simulated
+The expert becomes `VERIFIED`. A verification email is queued to the
 outbox.
 
 ### 11. Staff the seat
@@ -363,7 +368,7 @@ Open the candidate, choose the published rubric version, and **Send screening**.
 
 ### 4. Open the invitation as the candidate
 
-**Outbox** holds the simulated email. In development it prints the single-use
+**Outbox** holds the sandbox email. In development it prints the single-use
 link. Open it in a private window, so the candidate session and your operator
 session do not share cookies.
 
@@ -542,7 +547,7 @@ A selection of the suites:
 | `tests/integration/failure-cases.test.ts` | 52 | Every documented failure case |
 | `tests/integration/concurrency.test.ts` | 16 | Races over seats, invitations, verification, jobs |
 | `tests/integration/worker.test.ts` | 24 | Scheduling, execution, retries, dead-lettering |
-| `tests/integration/activity-and-outbox.test.ts` | 9 | Attribution, paging, rollback, simulated delivery |
+| `tests/integration/activity-and-outbox.test.ts` | 9 | Attribution, paging, rollback, sandbox delivery |
 | `tests/integration/seed.test.ts` | 11 | Repeatability and seed-data invariants |
 | `tests/integration/database-safety.test.ts` | 20 | Fail-closed database guards and the cross-process suite lock |
 | `tests/integration/candidate-portal.test.ts` | 6 | The candidate journey, private-note absence, cross-candidate refusal |
@@ -629,7 +634,7 @@ genuine at the database level:
 
 ---
 
-## What is automated, what a human decides, what is simulated
+## What is automated, what a human decides, what runs in sandbox
 
 The UI labels every one of these, and this is what the labels mean.
 
@@ -648,6 +653,14 @@ Performed by the background worker:
 Also automated, but triggered by an operator: candidate scoring. It is
 deterministic rules, versioned `rules-v1`, and every score is broken down into
 its components in the UI.
+
+Also automated: **checking submitted evaluation tasks**. When an expert submits
+a task (prompt, reference answer, checker), the worker checks the structure,
+then tries the task against a model several times. It labels the task broken,
+leaking, too easy, discriminating or unsolved, and flags the first three for a
+reviewer. The verdict is advice; approving is still a person's decision. See
+[`docs/task-quality.md`](docs/task-quality.md), which also covers gold-task
+reviewer calibration, expert scorecards and the `/metrics` page.
 
 ### Human operator confirmations
 
@@ -677,16 +690,51 @@ operator's identity:
 Full detail, including the capability each needs, is in
 [`docs/automation.md`](docs/automation.md).
 
-### Simulated email delivery
+### Email, Slack and payouts: sandbox until configured
 
-There is no SMTP client, no email API, and no network call in the mail path.
-`queueMessage` writes a row; the worker's `outbox.dispatch` job flips it to
-`SENT`. "Sent" means exactly that and nothing more.
+By default there is no network call in the mail path. `queueMessage` writes a
+row, and the worker's `outbox.dispatch` job marks it `SENT`. Every rendered
+body ends with:
 
-Every rendered body ends with:
-
-> This message was generated by a simulated outbox and was not delivered to any
+> This message was generated by the in-app outbox and was not delivered to any
 > mail server.
+
+Each of these can be switched on alone, as described in
+[`docs/integrations.md`](docs/integrations.md):
+
+- **Email through Resend** (`EMAIL_PROVIDER=resend`):
+  - idempotent sends, retries, and a suppression list fed by signed bounce and
+    complaint webhooks.
+  - never sent to reserved test domains.
+  - the footer above is replaced with a true one.
+- **Slack alerts** (`SLACK_WEBHOOK_URL`): new attention items are posted to a
+  channel.
+- **Stripe Connect payouts, test mode only** (`STRIPE_SECRET_KEY=sk_test_…`):
+  - experts onboard on Stripe's hosted pages, and an admin pays an approved
+    batch by transfer with one idempotency key per item.
+  - live keys are refused.
+
+### Screening checks and managed access
+
+- **Screening checks** ([`docs/screening-checks.md`](docs/screening-checks.md)).
+  Every screening submission gets:
+  - suggested rubric scores (Claude when `SCREENING_CHECK_PROVIDER=anthropic`).
+    These stay hidden from a reviewer until they have scored it themselves.
+  - lookups of the GitHub accounts and CVEs it cites.
+  - flags for copied answers, a GitHub account another candidate also claims, a
+    brand-new account, citations that do not exist, and text aimed at the
+    grader.
+
+  All of it is advisory. A person still decides.
+- **GitHub and Slack access** ([`docs/access.md`](docs/access.md)):
+  - a project lists its repositories and channels.
+  - every expert with a confirmed seat is granted them.
+  - access is revoked when the seat, the project or the expert's verification
+    ends.
+
+  This is enforced by reconciliation every minute. A revoke that cannot be
+  completed is a high-severity alert, never a silent success. It runs in
+  sandbox until `GITHUB_ADMIN_TOKEN` or `SLACK_BOT_TOKEN` is set.
 
 ### Not implemented (future integrations)
 
@@ -736,6 +784,8 @@ Setup, cost and verification are in
 | [`docs/architecture.md`](docs/architecture.md) | Layering, the service boundary, the job queue, concurrency strategy |
 | [`docs/automation.md`](docs/automation.md) | Every event-driven workflow, approval gate and reminder rule |
 | [`docs/playbook.md`](docs/playbook.md) | A short operator playbook: how to actually run a day |
+| [`docs/integrations.md`](docs/integrations.md) | Real email through Resend, Slack alerts and Stripe Connect payouts in test mode: setup, behaviour, and what stops each one double-sending or double-paying |
+| [`docs/task-quality.md`](docs/task-quality.md) | Automated checks on submitted evaluation tasks, gold-task reviewer calibration, expert scorecards, and the metrics page |
 | [`docs/workflow-states.md`](docs/workflow-states.md) | Every state machine, transition, and guard |
 | [`docs/requirement-coverage.md`](docs/requirement-coverage.md) | What was asked for, where it lives, and what is unfinished |
 | [`docs/operations.md`](docs/operations.md) | Startup, shutdown, backup, restore, migration, rollback, and what to do when something breaks |
@@ -756,7 +806,7 @@ list with reasoning.
 about its readiness for one. No time saving has been measured and none is
 claimed. No comparison is made to any commercial product.**
 
-- **Security is sized for a demo on synthetic data.** Cookie sessions with
+- **Security is sized for a pilot, not a large deployment.** Cookie sessions with
   signed CSRF tokens and origin checks on every mutation, and sign-in throttling
   (8 failures per email or 30 per address in 15 minutes). There is no general
   rate limiting beyond sign-in and public applications, no audit of reads, no
@@ -773,8 +823,8 @@ claimed. No comparison is made to any commercial product.**
   work in UTC. Timezone is used for overlap scoring, not for rendering.
 - **No client-facing side.** Clients exist as a name on a project. There is no
   client login, no approval step, and no deliverable tracking.
-- **No money movement.** Rates are recorded; nothing is invoiced or paid. The
-  billing reference on the onboarding checklist is a simulated string.
+- **No live money movement.** Payouts go through Stripe in test mode only, and
+  live keys are refused. Nothing is invoiced to clients.
 - **The UI is not fully accessible.** Keyboard navigation and screen-reader
   labelling have not been audited.
 - **Payment preparation is not payment.** The system prepares and exports a
